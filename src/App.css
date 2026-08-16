@@ -1,0 +1,497 @@
+/* Corridors — RIP vs OSPF routing simulation. Single stylesheet, retro-HUD
+   over a modern glass-panel look: monospace stats, neon accents, scanlines. */
+
+.loading-screen {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #02040a;
+}
+
+.loading-text {
+  font-family: 'Courier New', Courier, monospace;
+  color: #33e6ff;
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.app-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-root canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Shared HUD tokens */
+.mono {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.hud-label {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6f84ad;
+}
+
+.hud-value {
+  font-size: 1.05rem;
+  color: #e8f0ff;
+}
+
+/* HUD */
+.hud {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.hud-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(4, 10, 22, 0.72);
+  border: 1px solid rgba(51, 230, 255, 0.35);
+  border-radius: 6px;
+  padding: 10px 14px;
+  backdrop-filter: blur(4px);
+}
+
+.protocol-badge {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: bold;
+  padding: 6px 12px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+}
+
+.protocol-rip {
+  background: rgba(255, 56, 96, 0.18);
+  color: #ff3860;
+  border: 1px solid #ff3860;
+}
+
+.protocol-ospf {
+  background: rgba(51, 230, 255, 0.18);
+  color: #33e6ff;
+  border: 1px solid #33e6ff;
+}
+
+.routing-address {
+  display: flex;
+  flex-direction: column;
+}
+
+.hud-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: rgba(4, 10, 22, 0.72);
+  border: 1px solid rgba(143, 163, 200, 0.25);
+  border-radius: 6px;
+  padding: 10px 14px;
+  backdrop-filter: blur(4px);
+}
+
+.stat-bottleneck .hud-value {
+  color: #ff3860;
+}
+
+.bottleneck-warning {
+  background: rgba(255, 56, 96, 0.2);
+  border: 1px solid #ff3860;
+  color: #ffb3c2;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  animation: warn-flash 0.8s ease-in-out infinite;
+}
+
+@keyframes warn-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.arrival-panel {
+  background: rgba(51, 255, 136, 0.15);
+  border: 1px solid #33ff88;
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.arrival-title {
+  color: #33ff88;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.event-log {
+  background: rgba(4, 10, 22, 0.6);
+  border: 1px solid rgba(143, 163, 200, 0.2);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.78rem;
+  color: #8fa3c8;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 160px;
+  overflow: hidden;
+}
+
+.event-log-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-log-line:last-child {
+  color: #d7e3ff;
+}
+
+/* Routing table overlay (OSPF only) - stacks under the explainer panel
+   in .right-rail, so it never depends on the bottom control panel's
+   (variable) height and can't be obscured by it. */
+.routing-table-overlay {
+  background: rgba(4, 10, 22, 0.88);
+  border: 1px solid rgba(51, 230, 255, 0.4);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-width: 320px;
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.routing-table-title {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #33e6ff;
+  margin-bottom: 8px;
+}
+
+.routing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.78rem;
+}
+
+.routing-table th {
+  text-align: left;
+  color: #6f84ad;
+  font-weight: normal;
+  padding: 3px 6px;
+  border-bottom: 1px solid rgba(143, 163, 200, 0.25);
+}
+
+.routing-table td {
+  padding: 4px 6px;
+  color: #b7c6e8;
+}
+
+.routing-table-chosen td {
+  color: #33ff88;
+  font-weight: bold;
+}
+
+/* Control panel */
+.control-panel {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  right: 18px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 20px;
+  background: rgba(4, 10, 22, 0.78);
+  border: 1px solid rgba(143, 163, 200, 0.25);
+  border-radius: 6px;
+  padding: 10px 16px;
+  backdrop-filter: blur(4px);
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.control-buttons {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.protocol-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.protocol-toggle button,
+.control-button {
+  font-family: 'Courier New', Courier, monospace;
+  background: rgba(143, 163, 200, 0.1);
+  border: 1px solid rgba(143, 163, 200, 0.35);
+  color: #d7e3ff;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.protocol-toggle button.active {
+  background: rgba(51, 230, 255, 0.2);
+  border-color: #33e6ff;
+  color: #33e6ff;
+}
+
+.protocol-toggle button:hover,
+.control-button:hover {
+  border-color: #d7e3ff;
+}
+
+.control-hint {
+  font-size: 0.7rem;
+  color: #6f84ad;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.settings-cog {
+  font-size: 1rem;
+  line-height: 1;
+  padding: 6px 10px;
+}
+
+/* Settings modal - padding-bottom keeps it clear of the control panel
+   (which itself can be one or two rows depending on viewport width)
+   rather than centering blind and risking an overlap. */
+.settings-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  padding-bottom: 170px;
+  background: rgba(2, 4, 10, 0.85);
+  backdrop-filter: blur(2px);
+}
+
+.settings-modal {
+  background: rgba(6, 14, 28, 0.97);
+  border: 1px solid rgba(51, 230, 255, 0.4);
+  border-radius: 10px;
+  padding: 22px 26px;
+  min-width: 320px;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-title {
+  color: #33e6ff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field input[type='range'] {
+  width: 100%;
+}
+
+.settings-note {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #ffd23f;
+  background: rgba(255, 210, 63, 0.1);
+  border: 1px solid rgba(255, 210, 63, 0.3);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.paused-badge {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: bold;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(255, 210, 63, 0.18);
+  color: #ffd23f;
+  border: 1px solid #ffd23f;
+  animation: warn-flash 1.4s ease-in-out infinite;
+}
+
+/* Right rail: explainer panel + OSPF routing table, stacked top-down.
+   Anchoring both from the top (rather than the routing table anchoring
+   itself off the bottom) means neither depends on the control panel's
+   height, which varies as it wraps at different viewport widths. */
+.right-rail {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  bottom: 130px;
+  z-index: 10;
+  width: 380px;
+  max-width: calc(100vw - 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.right-rail > * {
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.explainer-panel {
+  background: rgba(4, 10, 22, 0.78);
+  border: 1px solid rgba(255, 210, 63, 0.3);
+  border-radius: 6px;
+  padding: 12px 16px;
+  backdrop-filter: blur(4px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.explainer-paused {
+  border-color: #ffd23f;
+  box-shadow: 0 0 18px rgba(255, 210, 63, 0.25);
+}
+
+.explainer-paused-tag {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd23f;
+  margin-bottom: 6px;
+}
+
+.explainer-title {
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: #ffd23f;
+  margin-bottom: 6px;
+}
+
+.explainer-body {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #cdd8ee;
+}
+
+/* Map overlay */
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 4, 10, 0.85);
+  backdrop-filter: blur(2px);
+}
+
+.map-panel {
+  background: rgba(6, 14, 28, 0.95);
+  border: 1px solid rgba(51, 230, 255, 0.4);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+
+.map-title {
+  color: #33e6ff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.map-svg {
+  display: block;
+}
+
+.map-label {
+  fill: #d7e3ff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+}
+
+.map-packet-marker {
+  fill: #ffd23f;
+  stroke: #02040a;
+  stroke-width: 2;
+}
+
+.map-legend {
+  display: flex;
+  gap: 18px;
+  margin-top: 10px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.75rem;
+  color: #b7c6e8;
+}
+
+.map-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.map-hint {
+  margin-top: 10px;
+  font-size: 0.7rem;
+  color: #6f84ad;
+  font-family: 'Courier New', Courier, monospace;
+  text-align: center;
+}

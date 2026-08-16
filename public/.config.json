@@ -1,0 +1,28 @@
+{
+  "simulation": {
+    "simSpeedMultiplier": 1.0,
+    "baseTraversalMs": 900,
+    "routerPauseMs": 900,
+    "startProtocol": "RIP"
+  },
+  "topology": {
+    "minNodes": 10,
+    "maxNodes": 10,
+    "minHops": 4,
+    "extraLinkChance": 0.35,
+    "maxGenerationAttempts": 200
+  },
+  "linkSpeeds": {
+    "fast": { "gbps": 100, "weight": 6, "costMultiplier": 1 },
+    "medium": { "gbps": 40, "weight": 3, "costMultiplier": 2.5 },
+    "bottleneck": { "gbps": 5, "weight": 1, "costMultiplier": 20 }
+  },
+  "colors": {
+    "fast": "#33e6ff",
+    "medium": "#ffd23f",
+    "bottleneck": "#ff3860",
+    "ripPath": "#ff3860",
+    "ospfPath": "#33e6ff",
+    "background": "#02040a"
+  }
+}
